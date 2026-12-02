@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { paddock } from "@/data/paddock";
 
-const RACE_MS = 3 * 60 * 60 * 1000; // treat a race as "live" for 3 hours
+const DEFAULT_LIVE_H = 3; // treat a race as "live" for 3 hours (testing sets durationH)
 
 function pad(n: number) {
   return String(n).padStart(2, "0");
@@ -38,15 +38,18 @@ export default function NextRace() {
   const race =
     now === null
       ? races[0]
-      : races.find((r) => new Date(r.start).getTime() + RACE_MS > now);
+      : races.find(
+          (r) =>
+            new Date(r.start).getTime() + (r.durationH ?? DEFAULT_LIVE_H) * 3600000 > now,
+        );
 
   useEffect(() => setImgFailed(false), [race?.slug]);
 
   if (now !== null && !race) {
     return (
       <div className="pd-card">
-        <div className="pd-h2" style={{ marginTop: 0 }}>2026 season complete</div>
-        <p className="pd-muted">See you on the 2027 grid. The new calendar goes up soon.</p>
+        <div className="pd-h2" style={{ marginTop: 0 }}>2027 season complete</div>
+        <p className="pd-muted">See you on the 2028 grid. The new calendar goes up soon.</p>
         <Analyser />
       </div>
     );
@@ -56,6 +59,7 @@ export default function NextRace() {
   const start = new Date(race.start).getTime();
   const diff = now === null ? null : start - now;
   const live = diff !== null && diff <= 0;
+  const testing = race.kind === "testing";
   const d = diff !== null && diff > 0 ? Math.floor(diff / 86400000) : 0;
   const h = diff !== null && diff > 0 ? Math.floor((diff % 86400000) / 3600000) : 0;
   const m = diff !== null && diff > 0 ? Math.floor((diff % 3600000) / 60000) : 0;
@@ -64,7 +68,11 @@ export default function NextRace() {
   return (
     <div className="pd-card pd-race">
       <div>
-        <div className="pd-tag">{live ? "Race in progress" : "Next race"}</div>
+        <div className="pd-tag">
+          {testing
+            ? live ? "Testing in progress" : "Next up"
+            : live ? "Race in progress" : `Next race${race.round ? ` · Round ${race.round}` : ""}`}
+        </div>
         <div className="pd-h2">{race.name}</div>
         <div className="pd-sub">
           {race.circuit} · {race.place} · {race.weekend}
@@ -80,7 +88,11 @@ export default function NextRace() {
             ))}
           </div>
         )}
-        {live && <p className="pd-muted">Lights out. It's underway.</p>}
+        {live && (
+          <p className="pd-muted">
+            {testing ? "Cars are on track." : "Lights out. It's underway."}
+          </p>
+        )}
 
         <Analyser />
       </div>
